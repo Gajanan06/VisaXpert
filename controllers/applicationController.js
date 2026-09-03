@@ -188,6 +188,81 @@ const uploadDocuments = async (req, res) => {
   }
 };
 
+const submitApplication = async (req, res) => {
+  try {
+    const application = await Application.findOne({
+      _id: req.params.id,
+      user: req.user.userId,
+    });
+
+    if (!application) {
+      return res.status(404).json({
+        message: "Application not found",
+      });
+    }
+
+    if (application.status !== "Draft") {
+      return res.status(400).json({
+        message: "Only draft applications can be submitted",
+      });
+    }
+
+    // Basic validation
+    if (
+      !application.personalDetails?.firstName ||
+      !application.personalDetails?.lastName
+    ) {
+      return res.status(400).json({
+        message: "Please complete personal details",
+      });
+    }
+
+    if (
+      !application.passportDetails?.passportNumber ||
+      !application.passportDetails?.expiryDate
+    ) {
+      return res.status(400).json({
+        message: "Please complete passport details",
+      });
+    }
+
+    if (
+      !application.addressDetails?.addressLine ||
+      !application.addressDetails?.city ||
+      !application.addressDetails?.country
+    ) {
+      return res.status(400).json({
+        message: "Please complete address details",
+      });
+    }
+
+    if (
+      !application.documents?.passport ||
+      !application.documents?.photo
+    ) {
+      return res.status(400).json({
+        message: "Passport and photo are required",
+      });
+    }
+
+    application.status = "Submitted";
+
+    await application.save();
+
+    res.json({
+      message: "Application submitted successfully",
+      application,
+    });
+  } catch (error) {
+    console.error("Submit application error:", error);
+
+    res.status(500).json({
+      message: "Failed to submit application",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   createApplication,
   getMyApplications,
@@ -195,4 +270,5 @@ module.exports = {
   updateApplication,
   deleteApplication,
   uploadDocuments,
+  submitApplication
 };

@@ -7,6 +7,7 @@ const {
   updateApplication,
   deleteApplication,
   uploadDocuments,
+  submitApplication,
 } = require("../controllers/applicationController");
 
 const authMiddleware = require("../middleware/authMiddleware");
@@ -34,5 +35,7 @@ router.post("/:id/documents",
   ]),
   uploadDocuments
 );
+
+router.post("/:id/submit", submitApplication);
 
 module.exports = router;
