@@ -131,10 +131,68 @@ const deleteApplication = async (req, res) => {
   }
 };
 
+
+const uploadDocuments = async (req, res) => {
+  try {
+    const application = await Application.findOne({
+      _id: req.params.id,
+      user: req.user.userId,
+    });
+
+    if (!application) {
+      return res.status(404).json({
+        message: "Application not found",
+      });
+    }
+
+    if (application.status !== "Draft") {
+      return res.status(400).json({
+        message: "Only draft applications can be edited",
+      });
+    }
+
+    if (!req.files) {
+      return res.status(400).json({
+        message: "No documents uploaded",
+      });
+    }
+
+    if (req.files.passport) {
+      application.documents.passport =
+        `/uploads/${req.files.passport[0].filename}`;
+    }
+
+    if (req.files.photo) {
+      application.documents.photo =
+        `/uploads/${req.files.photo[0].filename}`;
+    }
+
+    if (req.files.additionalDocument) {
+      application.documents.additionalDocument =
+        `/uploads/${req.files.additionalDocument[0].filename}`;
+    }
+
+    await application.save();
+
+    res.json({
+      message: "Documents uploaded successfully",
+      documents: application.documents,
+    });
+  } catch (error) {
+    console.error("Upload error:", error);
+
+    res.status(500).json({
+      message: "Failed to upload documents",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   createApplication,
   getMyApplications,
   getApplicationById,
   updateApplication,
   deleteApplication,
+  uploadDocuments,
 };
