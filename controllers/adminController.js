@@ -66,7 +66,36 @@ const getAllApplications = async (req, res) => {
   }
 };
 
+const getApplicationById = async (req, res) => {
+  try {
+    const application = await Application.findById(
+      req.params.id
+    ).populate("user", "name email");
+
+    if (!application) {
+      return res.status(404).json({
+        message: "Application not found",
+      });
+    }
+
+    res.json({
+      application,
+    });
+  } catch (error) {
+    console.error(
+      "Get admin application error:",
+      error
+    );
+
+    res.status(500).json({
+      message: "Failed to fetch application",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   adminDashboard,
   getAllApplications,
+  getApplicationById,
 };
