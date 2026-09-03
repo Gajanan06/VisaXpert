@@ -1,5 +1,6 @@
 const Application = require("../models/Application");
 const User = require("../models/User");
+const { analyzeApplication } = require("../services/aiService");
 
 const adminDashboard = async (req, res) => {
   try {
@@ -94,8 +95,50 @@ const getApplicationById = async (req, res) => {
   }
 };
 
+const runAIAnalysis = async (req, res) => {
+  try {
+    const application = await Application.findById(
+      req.params.id
+    );
+
+    if (!application) {
+      return res.status(404).json({
+        message: "Application not found",
+      });
+    }
+
+    const result = await analyzeApplication(application);
+
+    application.aiAnalysis = {
+      riskScore: result.riskScore,
+      riskLevel: result.riskLevel,
+      summary: result.summary,
+    };
+
+    if (application.status === "Submitted") {
+      application.status = "In Review";
+    }
+
+    await application.save();
+
+    res.json({
+      message: "AI analysis completed",
+      aiAnalysis: application.aiAnalysis,
+      status: application.status,
+    });
+  } catch (error) {
+    console.error("AI analysis error:", error);
+
+    res.status(500).json({
+      message: "Failed to analyze application",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   adminDashboard,
   getAllApplications,
   getApplicationById,
+  runAIAnalysis,
 };
