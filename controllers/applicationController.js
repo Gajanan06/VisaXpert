@@ -1,0 +1,140 @@
+const Application = require("../models/Application");
+
+// Create new application
+const createApplication = async (req, res) => {
+  try {
+    const application = await Application.create({
+      user: req.user.userId,
+    });
+
+    res.status(201).json({
+      message: "Application created successfully",
+      application,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to create application",
+      error: error.message,
+    });
+  }
+};
+
+// Get logged-in user's applications
+const getMyApplications = async (req, res) => {
+  try {
+    const applications = await Application.find({
+      user: req.user.userId,
+    }).sort({ createdAt: -1 });
+
+    res.json({
+      applications,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to fetch applications",
+      error: error.message,
+    });
+  }
+};
+
+// Get single application
+const getApplicationById = async (req, res) => {
+  try {
+    const application = await Application.findOne({
+      _id: req.params.id,
+      user: req.user.userId,
+    });
+
+    if (!application) {
+      return res.status(404).json({
+        message: "Application not found",
+      });
+    }
+
+    res.json({
+      application,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to fetch application",
+      error: error.message,
+    });
+  }
+};
+
+// Update application
+const updateApplication = async (req, res) => {
+  try {
+    const application = await Application.findOne({
+      _id: req.params.id,
+      user: req.user.userId,
+    });
+
+    if (!application) {
+      return res.status(404).json({
+        message: "Application not found",
+      });
+    }
+
+    if (application.status !== "Draft") {
+      return res.status(400).json({
+        message: "Only draft applications can be edited",
+      });
+    }
+
+    Object.assign(application, req.body);
+
+    await application.save();
+
+    res.json({
+      message: "Application updated successfully",
+      application,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to update application",
+      error: error.message,
+    });
+  }
+};
+
+// Delete draft application
+const deleteApplication = async (req, res) => {
+  try {
+    const application = await Application.findOne({
+      _id: req.params.id,
+      user: req.user.userId,
+    });
+
+    if (!application) {
+      return res.status(404).json({
+        message: "Application not found",
+      });
+    }
+
+    if (application.status !== "Draft") {
+      return res.status(400).json({
+        message: "Only draft applications can be deleted",
+      });
+    }
+
+    await application.deleteOne();
+
+    res.json({
+      message: "Application deleted successfully",
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to delete application",
+      error: error.message,
+    });
+  }
+};
+
+module.exports = {
+  createApplication,
+  getMyApplications,
+  getApplicationById,
+  updateApplication,
+  deleteApplication,
+};
