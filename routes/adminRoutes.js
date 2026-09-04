@@ -1,6 +1,6 @@
 const express = require("express");
 
-const { adminDashboard, getAllApplications, getApplicationById, runAIAnalysis,} = require("../controllers/adminController");
+const { adminDashboard, getAllApplications, getApplicationById, runAIAnalysis, updateApplicationStatus,} = require("../controllers/adminController");
 
 const authMiddleware = require("../middleware/authMiddleware");
 const adminMiddleware = require("../middleware/adminMiddleware");
@@ -15,5 +15,6 @@ router.get("/dashboard", adminDashboard);
 router.get("/applications", getAllApplications);
 router.get("/applications/:id", getApplicationById);
 router.post("/applications/:id/analyze",runAIAnalysis);
+router.patch("/applications/:id/status",updateApplicationStatus);
 
 module.exports = router;

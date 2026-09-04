@@ -136,9 +136,63 @@ const runAIAnalysis = async (req, res) => {
   }
 };
 
+const updateApplicationStatus = async (req, res) => {
+  try {
+    const { status, notes } = req.body;
+
+    const allowedStatuses = [
+      "Approved",
+      "Rejected",
+      "Requires Attention",
+    ];
+
+    if (!allowedStatuses.includes(status)) {
+      return res.status(400).json({
+        message: "Invalid application status",
+      });
+    }
+
+    const application = await Application.findById(req.params.id);
+
+    if (!application) {
+      return res.status(404).json({
+        message: "Application not found",
+      });
+    }
+
+    if (application.status === "Draft") {
+      return res.status(400).json({
+        message: "Draft applications cannot be reviewed",
+      });
+    }
+
+    application.status = status;
+
+    application.adminReview = {
+      status,
+      notes: notes || "",
+      reviewedAt: new Date(),
+    };
+
+    await application.save();
+
+    res.status(200).json({
+      message: `Application ${status.toLowerCase()} successfully`,
+      application,
+    });
+  } catch (error) {
+    console.error("Update application status error:", error);
+
+    res.status(500).json({
+      message: "Server error",
+    });
+  }
+};
+
 module.exports = {
   adminDashboard,
   getAllApplications,
   getApplicationById,
   runAIAnalysis,
+  updateApplicationStatus,
 };
