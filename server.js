@@ -36,9 +36,9 @@ app.get("/", (req, res) => {
   });
 });
 
-app.use("/auth", authRoutes);
-app.use("/admin", adminRoutes);
-app.use("/applications", applicationRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/applications", applicationRoutes);
 
 
 app.listen(PORT, () => {
