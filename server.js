@@ -27,10 +27,9 @@ app.use(express.json());
 app.use(cookieParser());
 app.use("/uploads", express.static("uploads"));
 
-app.get("/api/test", (req, res) => {
+app.get("/", (req, res) => {
   res.json({
-    success: true,
-    message: "VisaXpert API is working",
+    message: "VisaXpert API is running",
   });
 });
 
