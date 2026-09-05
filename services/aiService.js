@@ -4,6 +4,35 @@ const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
 });
 
+// Retry requests when Gemini is temporarily unavailable
+const callWithRetry = async (fn, retries = 3, delay = 2000) => {
+  for (let i = 0; i < retries; i++) {
+    try {
+      return await fn();
+    } catch (error) {
+      const is503 =
+        error?.status === 503 ||
+        error?.message?.includes("503");
+
+      if (is503 && i < retries - 1) {
+        console.warn(
+          `AI Service busy (503). Retrying in ${
+            delay / 1000
+          }s... (Attempt ${i + 1}/${retries})`
+        );
+
+        await new Promise((resolve) =>
+          setTimeout(resolve, delay)
+        );
+
+        delay *= 2;
+      } else {
+        throw error;
+      }
+    }
+  }
+};
+
 const analyzeApplication = async (application) => {
   const prompt = `
 You are assisting a visa application administrator.
@@ -46,39 +75,68 @@ ${JSON.stringify(
 )}
 `;
 
-  const response = await ai.models.generateContent({
-    model: "gemini-3.7-flash",
-    contents: prompt,
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: "object",
-        properties: {
-          riskScore: {
-            type: "integer",
-            minimum: 0,
-            maximum: 100,
-          },
-          riskLevel: {
-            type: "string",
-            enum: ["Low", "Medium", "High"],
-          },
-          summary: {
-            type: "string",
-          },
-        },
-        required: [
-          "riskScore",
-          "riskLevel",
-          "summary",
-        ],
-      },
-    },
-  });
+  // Current Gemini models
+  const models = [
+    "gemini-3.6-flash",
+    "gemini-3.1-pro-preview",
+  ];
 
-  const result = JSON.parse(response.text);
+  let lastError = null;
 
-  return result;
+  for (const model of models) {
+    try {
+      console.log(`Trying Gemini model: ${model}`);
+
+      return await callWithRetry(async () => {
+        const response = await ai.models.generateContent({
+          model,
+          contents: prompt,
+
+          config: {
+            responseMimeType: "application/json",
+
+            responseSchema: {
+              type: "object",
+
+              properties: {
+                riskScore: {
+                  type: "integer",
+                  minimum: 0,
+                  maximum: 100,
+                },
+
+                riskLevel: {
+                  type: "string",
+                  enum: ["Low", "Medium", "High"],
+                },
+
+                summary: {
+                  type: "string",
+                },
+              },
+
+              required: [
+                "riskScore",
+                "riskLevel",
+                "summary",
+              ],
+            },
+          },
+        });
+
+        return JSON.parse(response.text);
+      });
+    } catch (error) {
+      console.warn(
+        `Failed using model ${model}:`,
+        error.message
+      );
+
+      lastError = error;
+    }
+  }
+
+  throw lastError;
 };
 
 module.exports = {
